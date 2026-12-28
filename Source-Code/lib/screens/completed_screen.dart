@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../providers/reminder_provider.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/reminder_actions.dart';
 import '../widgets/reminder_card.dart';
+import 'add_edit_reminder_screen.dart';
 
-/// Tab displaying completed reminders with toggle/restore support.
+/// Tab displaying completed reminders with toggle/restore and edit support.
 class CompletedScreen extends StatelessWidget {
   const CompletedScreen({super.key, required this.provider});
 
@@ -22,16 +25,35 @@ class CompletedScreen extends StatelessWidget {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpacing.screenPadding,
       itemCount: completed.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (context, index) {
         final reminder = completed[index];
         final place = provider.findPlaceById(reminder.placeId);
         return ReminderCard(
           reminder: reminder,
           placeName: place?.name,
-          onToggle: () => provider.toggleReminderCompleted(reminder.id),
+          onToggle: () => toggleReminderWithFeedback(
+            context,
+            provider,
+            reminder,
+          ),
+          onDelete: () => confirmAndDeleteReminder(
+            context,
+            provider,
+            reminder,
+          ),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AddEditReminderScreen(
+                  provider: provider,
+                  existingReminder: reminder,
+                ),
+              ),
+            );
+          },
         );
       },
     );

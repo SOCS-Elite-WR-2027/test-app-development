@@ -106,7 +106,7 @@ class _MainShellState extends State<MainShell> {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const AddEditReminderScreen(),
+            AddEditReminderScreen(provider: widget.provider),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
             parent: animation,
@@ -133,7 +133,11 @@ class _MainShellState extends State<MainShell> {
       DashboardScreen(
         key: const ValueKey('nav-dashboard'),
         provider: widget.provider,
+        authProvider: widget.authProvider,
         onCreateReminder: _openAddReminder,
+        onNavigateToTab: (index) {
+          setState(() => _selectedIndex = index);
+        },
       ),
       MyRemindersScreen(
         key: const ValueKey('nav-reminders'),

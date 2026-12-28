@@ -6,6 +6,24 @@ enum ReminderTrigger {
   String get label => this == ReminderTrigger.arrive ? 'Arrive' : 'Leave';
 }
 
+/// Priority level for visual emphasis and sorting.
+enum ReminderPriority {
+  low,
+  medium,
+  high;
+
+  String get label {
+    switch (this) {
+      case ReminderPriority.low:
+        return 'Low';
+      case ReminderPriority.medium:
+        return 'Medium';
+      case ReminderPriority.high:
+        return 'High';
+    }
+  }
+}
+
 /// Logical grouping for filtering and organizing reminders.
 enum ReminderCategory {
   errands,
@@ -39,6 +57,8 @@ class Reminder {
     this.placeId,
     this.trigger = ReminderTrigger.arrive,
     this.category = ReminderCategory.errands,
+    this.priority = ReminderPriority.medium,
+    this.scheduledAt,
     this.isCompleted = false,
     required this.createdAt,
     this.completedAt,
@@ -50,6 +70,8 @@ class Reminder {
   final String? placeId;
   final ReminderTrigger trigger;
   final ReminderCategory category;
+  final ReminderPriority priority;
+  final DateTime? scheduledAt;
   final bool isCompleted;
   final DateTime createdAt;
   final DateTime? completedAt;
@@ -61,6 +83,9 @@ class Reminder {
     String? placeId,
     ReminderTrigger? trigger,
     ReminderCategory? category,
+    ReminderPriority? priority,
+    DateTime? scheduledAt,
+    bool clearScheduledAt = false,
     bool? isCompleted,
     DateTime? createdAt,
     DateTime? completedAt,
@@ -73,6 +98,8 @@ class Reminder {
       placeId: placeId ?? this.placeId,
       trigger: trigger ?? this.trigger,
       category: category ?? this.category,
+      priority: priority ?? this.priority,
+      scheduledAt: clearScheduledAt ? null : (scheduledAt ?? this.scheduledAt),
       isCompleted: isCompleted ?? this.isCompleted,
       createdAt: createdAt ?? this.createdAt,
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
@@ -87,6 +114,8 @@ class Reminder {
       'placeId': placeId,
       'trigger': trigger.name,
       'category': category.name,
+      'priority': priority.name,
+      'scheduledAt': scheduledAt?.toIso8601String(),
       'isCompleted': isCompleted,
       'createdAt': createdAt.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
@@ -105,6 +134,12 @@ class Reminder {
       category: ReminderCategory.values.byName(
         (json['category'] as String?) ?? ReminderCategory.errands.name,
       ),
+      priority: ReminderPriority.values.byName(
+        (json['priority'] as String?) ?? ReminderPriority.medium.name,
+      ),
+      scheduledAt: json['scheduledAt'] != null
+          ? DateTime.parse(json['scheduledAt'] as String)
+          : null,
       isCompleted: (json['isCompleted'] as bool?) ?? false,
       createdAt: DateTime.parse(json['createdAt'] as String),
       completedAt: json['completedAt'] != null
