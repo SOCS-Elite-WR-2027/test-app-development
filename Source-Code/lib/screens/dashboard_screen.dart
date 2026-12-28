@@ -41,7 +41,6 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final brightness = Theme.of(context).brightness;
-    final colorScheme = Theme.of(context).colorScheme;
     final active = provider.activeReminders;
     final completed = provider.completedReminders;
     final places = provider.places;

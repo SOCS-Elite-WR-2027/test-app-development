@@ -199,7 +199,7 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
-    final showFab = _selectedIndex == 0 || _selectedIndex == 1;
+    final showFab = widget.provider.isLoaded && (_selectedIndex == 0 || _selectedIndex == 1);
 
     return Scaffold(
       appBar: AppBar(
@@ -211,7 +211,9 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
       ),
-      body: AnimatedSwitcher(
+      body: !widget.provider.isLoaded
+          ? const Center(child: CircularProgressIndicator())
+          : AnimatedSwitcher(
         duration: const Duration(milliseconds: 260),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,

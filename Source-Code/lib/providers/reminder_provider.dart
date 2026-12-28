@@ -17,7 +17,7 @@ class ReminderProvider extends ChangeNotifier {
     NotificationService? notificationService,
     LocationPermissionService? permissionService,
     LocationService? locationService,
-  })  : _storage = storage ?? InMemoryStorageService(),
+  })  : _storage = storage ?? PrefsLocalStorageService(),
         _geofenceService = geofenceService ?? SimulatedGeofenceService(),
         _notificationService = notificationService ?? LogNotificationService(),
         _permissionService =

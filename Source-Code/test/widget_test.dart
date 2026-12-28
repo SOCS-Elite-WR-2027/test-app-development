@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:remind_me_there/app.dart';
 import 'package:remind_me_there/models/place.dart';
 import 'package:remind_me_there/models/reminder.dart';
@@ -11,6 +12,7 @@ import 'package:remind_me_there/screens/home_screen.dart';
 import 'package:remind_me_there/screens/login_screen.dart';
 import 'package:remind_me_there/screens/map_screen.dart';
 import 'package:remind_me_there/screens/register_screen.dart';
+import 'package:remind_me_there/screens/settings_screen.dart';
 import 'package:remind_me_there/screens/shared_reminders_screen.dart';
 import 'package:remind_me_there/services/auth_service.dart';
 import 'package:remind_me_there/services/geofence_service.dart';
@@ -21,6 +23,10 @@ import 'package:remind_me_there/utils/reminder_filter.dart';
 import 'package:remind_me_there/widgets/location_permission_banner.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets(
       'Splash transitions to login, guest enters main 5-tab navigation',
       (WidgetTester tester) async {
@@ -715,5 +721,73 @@ void main() {
     expect(find.text('Dentist appointment'), findsOneWidget);
 
     provider.dispose();
+  });
+
+  testWidgets('SettingsScreen displays all required settings sections',
+      (WidgetTester tester) async {
+    final provider = ReminderProvider();
+    await provider.initialize();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: SettingsScreen(provider: provider),
+      ),
+    );
+
+    expect(find.text('Theme Selection'), findsOneWidget);
+    expect(find.text('Notification Preferences'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Location Settings'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Location Settings'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Privacy Information'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Privacy Information'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('App Information'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('App Information'), findsOneWidget);
+
+    provider.dispose();
+  });
+
+  test('PrefsLocalStorageService persists reminders offline across restarts',
+      () async {
+    final firstSession = ReminderProvider();
+    await firstSession.initialize();
+    await firstSession.addReminder(
+      Reminder(
+        id: 'db-1',
+        title: 'Offline task',
+        category: ReminderCategory.work,
+        createdAt: DateTime(2026, 12, 28),
+      ),
+    );
+    await firstSession.updateReminder(
+      firstSession.reminders.first.copyWith(title: 'Offline task edited'),
+    );
+    firstSession.dispose();
+
+    // New provider instance reads persisted data from SharedPreferences
+    final secondSession = ReminderProvider();
+    await secondSession.initialize();
+    expect(secondSession.reminders.length, 1);
+    expect(secondSession.reminders.first.title, 'Offline task edited');
+
+    await secondSession.deleteReminder('db-1');
+    secondSession.dispose();
+
+    final thirdSession = ReminderProvider();
+    await thirdSession.initialize();
+    expect(thirdSession.reminders, isEmpty);
+    thirdSession.dispose();
   });
 }

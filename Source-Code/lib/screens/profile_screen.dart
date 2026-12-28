@@ -7,6 +7,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/constants.dart';
 import 'login_screen.dart';
+import 'settings_screen.dart';
 
 /// User profile screen showing avatar/profile image, name, email,
 /// account settings, notification preferences, theme selection, and logout.
@@ -174,9 +175,12 @@ class ProfileScreen extends StatelessWidget {
     final displayName = user?.displayName ?? 'RemindMeThere User';
     final email = user?.email ?? 'Offline-first workspace';
 
-    return ListView(
-      padding: AppSpacing.screenPadding,
-      children: [
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          padding: AppSpacing.screenPadding,
+          children: [
         // Hero profile card with avatar, name, email, and stats
         Container(
           padding: const EdgeInsets.all(AppSpacing.xl),
@@ -219,21 +223,33 @@ class ProfileScreen extends StatelessWidget {
                       Positioned(
                         right: -2,
                         bottom: -2,
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.secondaryPurple,
-                              width: 1.5,
+                        child: InkWell(
+                          borderRadius: AppRadius.badge,
+                          onTap: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Profile photo upload is available when connected to cloud storage.',
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.secondaryPurple,
+                                width: 1.5,
+                              ),
                             ),
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            size: 13,
-                            color: AppColors.secondaryPurple,
+                            child: const Icon(
+                              Icons.camera_alt_rounded,
+                              size: 13,
+                              color: AppColors.secondaryPurple,
+                            ),
                           ),
                         ),
                       ),
@@ -488,6 +504,26 @@ class ProfileScreen extends StatelessWidget {
               ),
               const Divider(),
               ListTile(
+                leading: Icon(Icons.tune_rounded, color: colorScheme.primary),
+                title: Text(
+                  'All settings',
+                  style: AppTextStyles.cardTitle(context),
+                ),
+                subtitle: Text(
+                  'Notifications, location, privacy & app info',
+                  style: AppTextStyles.mutedCaption(context),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SettingsScreen(provider: provider),
+                    ),
+                  );
+                },
+              ),
+              const Divider(),
+              ListTile(
                 leading: const Icon(
                   Icons.delete_outline_rounded,
                   color: AppColors.danger,
@@ -524,6 +560,8 @@ class ProfileScreen extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+        ),
+      ),
     );
   }
 }
