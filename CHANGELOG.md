@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [64052ba] - 2026-12-28 19:35:44 IST
+
+- **Progression**: `3d40648` --> `5a4ef22` --> `64052ba`
+- **Old Commit Hash**: `3d40648`
+- **New Commit Hash**: `64052ba`
+- **Timestamp (IST)**: `2026-12-28 19:35:44 IST`
+- **Commit Message**: `feat(auth,profile): add login, registration, Demo Mode auth service, and profile screen`
+
+### Progression Summary
+Upgraded `LoginScreen` with full email/password validation, show/hide password toggle, remember me, forgot password dialog, and ambient blue/purple styling across 11 files (+2,124 / -219 lines).
+Added `RegisterScreen` with full name, email, password strength meter, confirm password validation, and bidirectional links with `LoginScreen`.
+Implemented `AuthUser`, `AuthService`/`DemoAuthService` (clearly labelled Demo Mode that never stores passwords), and `AuthProvider`, wired through `SplashScreen` to `ProfileScreen`.
+Enhanced `ProfileScreen` and `AppSettings` with avatar/initials, stats strip, theme switcher, notification preferences, trigger radius selector, clear local data, and logout confirmation, with 4 passing tests.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/2026-12-28__19-01-15.log` (1.26 KB) covers this session through 19:35 IST in VS Code and Chrome.
+It records pasting feature prompts for auth and profile updates, continuing the session, and typing the request to push all files to GitHub.
+No sensitive browser sign-in input is reproduced here; all Flutter source edits were generated via the assistant and verified with `flutter test`.
+
+---
+
 ## [3d40648] - 2026-12-28 19:17:52 IST
 
 - **Progression**: `050b375` --> `3d40648`
