@@ -5,13 +5,17 @@ import 'package:remind_me_there/models/place.dart';
 import 'package:remind_me_there/models/reminder.dart';
 import 'package:remind_me_there/providers/reminder_provider.dart';
 import 'package:remind_me_there/screens/add_edit_reminder_screen.dart';
+import 'package:remind_me_there/screens/analytics_screen.dart';
+import 'package:remind_me_there/screens/calendar_screen.dart';
 import 'package:remind_me_there/screens/home_screen.dart';
 import 'package:remind_me_there/screens/login_screen.dart';
 import 'package:remind_me_there/screens/map_screen.dart';
 import 'package:remind_me_there/screens/register_screen.dart';
+import 'package:remind_me_there/screens/shared_reminders_screen.dart';
 import 'package:remind_me_there/services/auth_service.dart';
 import 'package:remind_me_there/services/geofence_service.dart';
 import 'package:remind_me_there/services/location_permission_service.dart';
+import 'package:remind_me_there/services/notification_service.dart';
 import 'package:remind_me_there/theme/app_theme.dart';
 import 'package:remind_me_there/utils/reminder_filter.dart';
 import 'package:remind_me_there/widgets/location_permission_banner.dart';
@@ -53,7 +57,7 @@ void main() {
 
     await tester.tap(find.text('Shared'));
     await tester.pumpAndSettle();
-    expect(find.text('No shared reminders yet'), findsOneWidget);
+    expect(find.text('Shared with family & friends'), findsOneWidget);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
@@ -577,5 +581,139 @@ void main() {
       reminders: [arriveReminder],
     );
     expect(duplicate, isEmpty);
+  });
+
+  test('NotificationService requests permission, shows alert and emits tap',
+      () async {
+    final notifications = LogNotificationService();
+    await notifications.initialize();
+
+    expect(
+      await notifications.checkPermission(),
+      NotificationPermissionStatus.unknown,
+    );
+    expect(
+      await notifications.requestPermission(),
+      NotificationPermissionStatus.granted,
+    );
+
+    final reminder = Reminder(
+      id: 'n1',
+      title: 'Pick up parcel',
+      trigger: ReminderTrigger.arrive,
+      createdAt: DateTime(2026, 12, 28),
+    );
+
+    final tappedIds = <String>[];
+    final sub = notifications.onNotificationTap.listen(tappedIds.add);
+
+    await notifications.showReminderAlert(reminder, placeName: 'Post Office');
+    expect(notifications.history.length, 1);
+    expect(notifications.history.first.body, 'Arrived at Post Office');
+
+    notifications.simulateTap('n1');
+    await Future<void>.delayed(Duration.zero);
+    expect(tappedIds, ['n1']);
+
+    await sub.cancel();
+    notifications.dispose();
+  });
+
+  testWidgets('SharedRemindersScreen displays ownership, status and creates invite',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(body: SharedRemindersScreen()),
+      ),
+    );
+
+    expect(find.text('Pick up groceries & milk'), findsOneWidget);
+    expect(find.text('Accepted'), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
+
+    await tester.tap(find.text('Invite'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Bring snacks');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Bakery');
+    await tester.enterText(find.byType(TextFormField).at(2), 'Sam');
+    await tester.tap(find.text('Create & Copy Invite'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bring snacks'), findsOneWidget);
+  });
+
+  testWidgets('AnalyticsScreen displays totals, pending/completed and category stats',
+      (WidgetTester tester) async {
+    final provider = ReminderProvider();
+    await provider.initialize();
+    await provider.addReminder(
+      Reminder(
+        id: 'a1',
+        title: 'Buy milk',
+        category: ReminderCategory.shopping,
+        isCompleted: true,
+        createdAt: DateTime(2026, 12, 28),
+      ),
+    );
+    await provider.addReminder(
+      Reminder(
+        id: 'a2',
+        title: 'Submit assignment',
+        category: ReminderCategory.college,
+        isCompleted: false,
+        createdAt: DateTime(2026, 12, 28),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: AnalyticsScreen(provider: provider),
+      ),
+    );
+
+    expect(find.text('Total Reminders'), findsOneWidget);
+    expect(find.text('Completed Tasks'), findsOneWidget);
+    expect(find.text('Pending Tasks'), findsOneWidget);
+    expect(find.text('50%'), findsWidgets);
+    expect(find.text('Category Statistics'), findsOneWidget);
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('College'), findsOneWidget);
+
+    provider.dispose();
+  });
+
+  testWidgets('CalendarScreen displays reminders for selected date and opens add',
+      (WidgetTester tester) async {
+    final provider = ReminderProvider();
+    await provider.initialize();
+    final now = DateTime.now();
+    await provider.addReminder(
+      Reminder(
+        id: 'cal-1',
+        title: 'Dentist appointment',
+        scheduledAt: DateTime(now.year, now.month, now.day, 15, 0),
+        createdAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: CalendarScreen(provider: provider),
+      ),
+    );
+
+    expect(find.text('Calendar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Dentist appointment'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Dentist appointment'), findsOneWidget);
+
+    provider.dispose();
   });
 }

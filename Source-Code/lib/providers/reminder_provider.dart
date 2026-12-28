@@ -37,6 +37,8 @@ class ReminderProvider extends ChangeNotifier {
   AppSettings _settings = const AppSettings();
   LocationPermissionStatus _locationPermissionStatus =
       LocationPermissionStatus.unknown;
+  NotificationPermissionStatus _notificationPermissionStatus =
+      NotificationPermissionStatus.unknown;
   LocationResult? _currentLocation;
   bool _isFetchingLocation = false;
   String? _locationError;
@@ -45,6 +47,12 @@ class ReminderProvider extends ChangeNotifier {
   bool get isLoaded => _isLoaded;
   LocationPermissionStatus get locationPermissionStatus =>
       _locationPermissionStatus;
+  NotificationPermissionStatus get notificationPermissionStatus =>
+      _notificationPermissionStatus;
+  Stream<String> get onNotificationTap =>
+      _notificationService.onNotificationTap;
+  Stream<LocalNotificationPayload> get onNotificationShown =>
+      _notificationService.onNotificationShown;
   LocationResult? get currentLocation => _currentLocation;
   bool get isFetchingLocation => _isFetchingLocation;
   String? get locationError => _locationError;
@@ -61,6 +69,8 @@ class ReminderProvider extends ChangeNotifier {
     _places = List.of(await _storage.loadPlaces());
     _settings = await _storage.loadSettings();
     _locationPermissionStatus = await _permissionService.checkStatus();
+    _notificationPermissionStatus =
+        await _notificationService.checkPermission();
     await _notificationService.initialize();
     await _geofenceService.startMonitoring(_places);
     _isLoaded = true;
@@ -99,6 +109,24 @@ class ReminderProvider extends ChangeNotifier {
       _isFetchingLocation = false;
       notifyListeners();
     }
+  }
+
+  Reminder? findReminderById(String id) {
+    for (final reminder in _reminders) {
+      if (reminder.id == id) return reminder;
+    }
+    return null;
+  }
+
+  Future<NotificationPermissionStatus> requestNotificationPermission() async {
+    _notificationPermissionStatus =
+        await _notificationService.requestPermission();
+    notifyListeners();
+    return _notificationPermissionStatus;
+  }
+
+  void simulateNotificationTap(String reminderId) {
+    _notificationService.simulateTap(reminderId);
   }
 
   Place? findPlaceById(String? id) {

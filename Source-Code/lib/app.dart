@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'providers/auth_provider.dart';
@@ -9,6 +11,7 @@ import 'screens/my_reminders_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/shared_reminders_screen.dart';
 import 'screens/splash_screen.dart';
+import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/constants.dart';
 import 'widgets/app_bottom_nav.dart';
@@ -93,6 +96,47 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
+  StreamSubscription<String>? _tapSub;
+  StreamSubscription<LocalNotificationPayload>? _shownSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _tapSub = widget.provider.onNotificationTap.listen((reminderId) {
+      if (!mounted) return;
+      final reminder = widget.provider.findReminderById(reminderId);
+      if (reminder != null) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AddEditReminderScreen(
+              provider: widget.provider,
+              existingReminder: reminder,
+            ),
+          ),
+        );
+      }
+    });
+    _shownSub = widget.provider.onNotificationShown.listen((payload) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${payload.title} · ${payload.body}'),
+          action: SnackBarAction(
+            label: 'Open',
+            onPressed: () =>
+                widget.provider.simulateNotificationTap(payload.reminderId),
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _tapSub?.cancel();
+    _shownSub?.cancel();
+    super.dispose();
+  }
 
   static const _titles = [
     AppConstants.appName,

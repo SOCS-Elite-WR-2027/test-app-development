@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../utils/constants.dart';
 
 /// Whether a reminder triggers when arriving at or leaving a place.
@@ -28,24 +30,61 @@ enum ReminderPriority {
 
 /// Logical grouping for filtering and organizing reminders.
 enum ReminderCategory {
-  errands,
+  shopping,
+  college,
   work,
-  home,
+  health,
   personal,
-  other;
+  travel;
 
   String get label {
     switch (this) {
-      case ReminderCategory.errands:
-        return 'Errands';
+      case ReminderCategory.shopping:
+        return 'Shopping';
+      case ReminderCategory.college:
+        return 'College';
       case ReminderCategory.work:
         return 'Work';
-      case ReminderCategory.home:
-        return 'Home';
+      case ReminderCategory.health:
+        return 'Health';
       case ReminderCategory.personal:
         return 'Personal';
-      case ReminderCategory.other:
-        return 'Other';
+      case ReminderCategory.travel:
+        return 'Travel';
+    }
+  }
+
+  IconData get icon {
+    switch (this) {
+      case ReminderCategory.shopping:
+        return Icons.shopping_bag_rounded;
+      case ReminderCategory.college:
+        return Icons.school_rounded;
+      case ReminderCategory.work:
+        return Icons.work_rounded;
+      case ReminderCategory.health:
+        return Icons.favorite_rounded;
+      case ReminderCategory.personal:
+        return Icons.person_rounded;
+      case ReminderCategory.travel:
+        return Icons.flight_takeoff_rounded;
+    }
+  }
+
+  Color get color {
+    switch (this) {
+      case ReminderCategory.shopping:
+        return const Color(0xFFEC4899);
+      case ReminderCategory.college:
+        return const Color(0xFF8B5CF6);
+      case ReminderCategory.work:
+        return const Color(0xFF2563EB);
+      case ReminderCategory.health:
+        return const Color(0xFF16A34A);
+      case ReminderCategory.personal:
+        return const Color(0xFF0EA5E9);
+      case ReminderCategory.travel:
+        return const Color(0xFFF59E0B);
     }
   }
 }
@@ -59,7 +98,7 @@ class Reminder {
     this.placeId,
     this.radiusMeters = AppConstants.defaultRadiusMeters,
     this.trigger = ReminderTrigger.arrive,
-    this.category = ReminderCategory.errands,
+    this.category = ReminderCategory.shopping,
     this.priority = ReminderPriority.medium,
     this.scheduledAt,
     this.isCompleted = false,
@@ -140,8 +179,9 @@ class Reminder {
       trigger: ReminderTrigger.values.byName(
         (json['trigger'] as String?) ?? ReminderTrigger.arrive.name,
       ),
-      category: ReminderCategory.values.byName(
-        (json['category'] as String?) ?? ReminderCategory.errands.name,
+      category: ReminderCategory.values.firstWhere(
+        (c) => c.name == (json['category'] as String?),
+        orElse: () => ReminderCategory.shopping,
       ),
       priority: ReminderPriority.values.byName(
         (json['priority'] as String?) ?? ReminderPriority.medium.name,

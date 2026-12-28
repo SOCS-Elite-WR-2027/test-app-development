@@ -199,6 +199,12 @@ class ReminderCard extends StatelessWidget {
                             runSpacing: AppSpacing.xs,
                             children: [
                               _MetaChip(
+                                icon: reminder.category.icon,
+                                label: reminder.category.label,
+                                color: reminder.category.color,
+                                isDark: isDark,
+                              ),
+                              _MetaChip(
                                 icon: Icons.place_outlined,
                                 label: placeName != null
                                     ? '${reminder.trigger.label} · $placeName (${reminder.radiusMeters.toInt()} m)'

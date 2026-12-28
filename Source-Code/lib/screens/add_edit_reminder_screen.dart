@@ -18,10 +18,12 @@ class AddEditReminderScreen extends StatefulWidget {
     super.key,
     required this.provider,
     this.existingReminder,
+    this.initialDate,
   });
 
   final ReminderProvider provider;
   final Reminder? existingReminder;
+  final DateTime? initialDate;
 
   @override
   State<AddEditReminderScreen> createState() => _AddEditReminderScreenState();
@@ -37,7 +39,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   TimeOfDay? _selectedTime;
   ReminderTrigger _trigger = ReminderTrigger.arrive;
   ReminderPriority _priority = ReminderPriority.medium;
-  ReminderCategory _category = ReminderCategory.errands;
+  ReminderCategory _category = ReminderCategory.shopping;
   double _radiusMeters = AppConstants.defaultRadiusMeters;
   String? _selectedPlaceId;
 
@@ -52,6 +54,13 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   void initState() {
     super.initState();
     _radiusMeters = widget.provider.settings.defaultRadiusMeters;
+    if (widget.initialDate != null) {
+      _selectedDate = DateTime(
+        widget.initialDate!.year,
+        widget.initialDate!.month,
+        widget.initialDate!.day,
+      );
+    }
     final existing = widget.existingReminder;
     if (existing != null) {
       _titleController.text = existing.title;
@@ -516,9 +525,28 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
                       spacing: AppSpacing.sm,
                       runSpacing: AppSpacing.xs,
                       children: ReminderCategory.values.map((cat) {
+                        final selected = _category == cat;
                         return ChoiceChip(
-                          label: Text(cat.label),
-                          selected: _category == cat,
+                          avatar: Icon(
+                            cat.icon,
+                            size: 16,
+                            color: selected ? cat.color : colorScheme.onSurfaceVariant,
+                          ),
+                          label: Text(
+                            cat.label,
+                            style: TextStyle(
+                              color: selected ? cat.color : null,
+                              fontWeight: selected ? FontWeight.w700 : null,
+                            ),
+                          ),
+                          selected: selected,
+                          selectedColor: cat.color.withValues(
+                            alpha: isDark ? 0.24 : 0.14,
+                          ),
+                          side: BorderSide(
+                            color: selected ? cat.color : colorScheme.outlineVariant,
+                          ),
+                          showCheckmark: false,
                           onSelected: (_) {
                             setState(() => _category = cat);
                           },

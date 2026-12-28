@@ -11,6 +11,8 @@ import '../widgets/location_permission_banner.dart';
 import '../widgets/reminder_actions.dart';
 import '../widgets/reminder_card.dart';
 import 'add_edit_reminder_screen.dart';
+import 'analytics_screen.dart';
+import 'calendar_screen.dart';
 
 /// Responsive overview dashboard with welcome message, current date,
 /// location status, reminder statistics, quick actions, and upcoming reminders.
@@ -234,20 +236,28 @@ class DashboardScreen extends StatelessWidget {
                           : () => onNavigateToTab!(1),
                     ),
                     _QuickActionTile(
-                      icon: Icons.map_rounded,
-                      label: 'Open Map',
+                      icon: Icons.calendar_month_rounded,
+                      label: 'Calendar',
                       color: AppColors.secondaryPurple,
-                      onTap: onNavigateToTab == null
-                          ? null
-                          : () => onNavigateToTab!(2),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => CalendarScreen(provider: provider),
+                          ),
+                        );
+                      },
                     ),
                     _QuickActionTile(
-                      icon: Icons.group_rounded,
-                      label: 'Shared',
+                      icon: Icons.bar_chart_rounded,
+                      label: 'Analytics',
                       color: const Color(0xFF0EA5E9),
-                      onTap: onNavigateToTab == null
-                          ? null
-                          : () => onNavigateToTab!(3),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AnalyticsScreen(provider: provider),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
