@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+
+import 'providers/reminder_provider.dart';
+import 'screens/add_edit_reminder_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/map_screen.dart';
+import 'screens/my_reminders_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/shared_reminders_screen.dart';
+import 'screens/splash_screen.dart';
+import 'theme/app_theme.dart';
+import 'utils/constants.dart';
+import 'widgets/app_bottom_nav.dart';
+
+/// Root widget configuring Material 3 themes and navigation shell.
+class RemindMeThereApp extends StatefulWidget {
+  const RemindMeThereApp({super.key, this.provider});
+
+  final ReminderProvider? provider;
+
+  @override
+  State<RemindMeThereApp> createState() => _RemindMeThereAppState();
+}
+
+class _RemindMeThereAppState extends State<RemindMeThereApp> {
+  late final ReminderProvider _provider;
+  late final bool _ownsProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsProvider = widget.provider == null;
+    _provider = widget.provider ?? ReminderProvider();
+    _provider.initialize();
+  }
+
+  @override
+  void dispose() {
+    if (_ownsProvider) {
+      _provider.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _provider,
+      builder: (context, _) {
+        return MaterialApp(
+          title: AppConstants.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: _provider.settings.themeMode,
+          home: SplashScreen(provider: _provider),
+        );
+      },
+    );
+  }
+}
+
+/// Top-level scaffold hosting the five main navigation sections with smooth transitions.
+class MainShell extends StatefulWidget {
+  const MainShell({super.key, required this.provider});
+
+  final ReminderProvider provider;
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _selectedIndex = 0;
+
+  static const _titles = [
+    AppConstants.appName,
+    'My Reminders',
+    'Map',
+    'Shared Reminders',
+    'Profile',
+  ];
+
+  void _openAddReminder() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const AddEditReminderScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.06),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screens = [
+      DashboardScreen(
+        key: const ValueKey('nav-dashboard'),
+        provider: widget.provider,
+        onCreateReminder: _openAddReminder,
+      ),
+      MyRemindersScreen(
+        key: const ValueKey('nav-reminders'),
+        provider: widget.provider,
+      ),
+      MapScreen(
+        key: const ValueKey('nav-map'),
+        provider: widget.provider,
+      ),
+      const SharedRemindersScreen(key: ValueKey('nav-shared')),
+      ProfileScreen(
+        key: const ValueKey('nav-profile'),
+        provider: widget.provider,
+      ),
+    ];
+
+    final showFab = _selectedIndex == 0 || _selectedIndex == 1;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: Text(
+            _titles[_selectedIndex],
+            key: ValueKey(_titles[_selectedIndex]),
+          ),
+        ),
+      ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.03, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child: screens[_selectedIndex],
+      ),
+      floatingActionButton: AnimatedScale(
+        duration: const Duration(milliseconds: 200),
+        scale: showFab ? 1.0 : 0.0,
+        child: FloatingActionButton(
+          onPressed: showFab ? _openAddReminder : null,
+          tooltip: 'New Reminder',
+          child: const Icon(Icons.add_rounded),
+        ),
+      ),
+      bottomNavigationBar: AppBottomNav(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() => _selectedIndex = index);
+        },
+      ),
+    );
+  }
+}
