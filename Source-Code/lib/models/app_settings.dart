@@ -8,22 +8,30 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.defaultRadiusMeters = AppConstants.defaultRadiusMeters,
     this.geofenceSimulationEnabled = true,
+    this.pushAlertsEnabled = true,
+    this.soundEnabled = true,
   });
 
   final ThemeMode themeMode;
   final double defaultRadiusMeters;
   final bool geofenceSimulationEnabled;
+  final bool pushAlertsEnabled;
+  final bool soundEnabled;
 
   AppSettings copyWith({
     ThemeMode? themeMode,
     double? defaultRadiusMeters,
     bool? geofenceSimulationEnabled,
+    bool? pushAlertsEnabled,
+    bool? soundEnabled,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       defaultRadiusMeters: defaultRadiusMeters ?? this.defaultRadiusMeters,
       geofenceSimulationEnabled:
           geofenceSimulationEnabled ?? this.geofenceSimulationEnabled,
+      pushAlertsEnabled: pushAlertsEnabled ?? this.pushAlertsEnabled,
+      soundEnabled: soundEnabled ?? this.soundEnabled,
     );
   }
 
@@ -32,6 +40,8 @@ class AppSettings {
       'themeMode': themeMode.name,
       'defaultRadiusMeters': defaultRadiusMeters,
       'geofenceSimulationEnabled': geofenceSimulationEnabled,
+      'pushAlertsEnabled': pushAlertsEnabled,
+      'soundEnabled': soundEnabled,
     };
   }
 
@@ -44,6 +54,8 @@ class AppSettings {
           AppConstants.defaultRadiusMeters,
       geofenceSimulationEnabled:
           (json['geofenceSimulationEnabled'] as bool?) ?? true,
+      pushAlertsEnabled: (json['pushAlertsEnabled'] as bool?) ?? true,
+      soundEnabled: (json['soundEnabled'] as bool?) ?? true,
     );
   }
 }

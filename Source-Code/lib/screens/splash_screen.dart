@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../providers/auth_provider.dart';
 import '../providers/reminder_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -14,10 +15,12 @@ class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     required this.provider,
+    this.authProvider,
     this.displayDuration = const Duration(milliseconds: 2400),
   });
 
   final ReminderProvider provider;
+  final AuthProvider? authProvider;
   final Duration displayDuration;
 
   @override
@@ -88,8 +91,10 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 550),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            LoginScreen(provider: widget.provider),
+        pageBuilder: (context, animation, secondaryAnimation) => LoginScreen(
+          provider: widget.provider,
+          authProvider: widget.authProvider,
+        ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
             parent: animation,

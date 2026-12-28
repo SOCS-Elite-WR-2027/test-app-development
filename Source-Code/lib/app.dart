@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'providers/auth_provider.dart';
 import 'providers/reminder_provider.dart';
 import 'screens/add_edit_reminder_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -14,9 +15,14 @@ import 'widgets/app_bottom_nav.dart';
 
 /// Root widget configuring Material 3 themes and navigation shell.
 class RemindMeThereApp extends StatefulWidget {
-  const RemindMeThereApp({super.key, this.provider});
+  const RemindMeThereApp({
+    super.key,
+    this.provider,
+    this.authProvider,
+  });
 
   final ReminderProvider? provider;
+  final AuthProvider? authProvider;
 
   @override
   State<RemindMeThereApp> createState() => _RemindMeThereAppState();
@@ -24,13 +30,17 @@ class RemindMeThereApp extends StatefulWidget {
 
 class _RemindMeThereAppState extends State<RemindMeThereApp> {
   late final ReminderProvider _provider;
+  late final AuthProvider _authProvider;
   late final bool _ownsProvider;
+  late final bool _ownsAuthProvider;
 
   @override
   void initState() {
     super.initState();
     _ownsProvider = widget.provider == null;
+    _ownsAuthProvider = widget.authProvider == null;
     _provider = widget.provider ?? ReminderProvider();
+    _authProvider = widget.authProvider ?? AuthProvider();
     _provider.initialize();
   }
 
@@ -38,6 +48,9 @@ class _RemindMeThereAppState extends State<RemindMeThereApp> {
   void dispose() {
     if (_ownsProvider) {
       _provider.dispose();
+    }
+    if (_ownsAuthProvider) {
+      _authProvider.dispose();
     }
     super.dispose();
   }
@@ -53,7 +66,10 @@ class _RemindMeThereAppState extends State<RemindMeThereApp> {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: _provider.settings.themeMode,
-          home: SplashScreen(provider: _provider),
+          home: SplashScreen(
+            provider: _provider,
+            authProvider: _authProvider,
+          ),
         );
       },
     );
@@ -62,9 +78,14 @@ class _RemindMeThereAppState extends State<RemindMeThereApp> {
 
 /// Top-level scaffold hosting the five main navigation sections with smooth transitions.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, required this.provider});
+  const MainShell({
+    super.key,
+    required this.provider,
+    this.authProvider,
+  });
 
   final ReminderProvider provider;
+  final AuthProvider? authProvider;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -126,6 +147,7 @@ class _MainShellState extends State<MainShell> {
       ProfileScreen(
         key: const ValueKey('nav-profile'),
         provider: widget.provider,
+        authProvider: widget.authProvider,
       ),
     ];
 
