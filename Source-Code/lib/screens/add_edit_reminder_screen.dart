@@ -6,8 +6,10 @@ import '../providers/reminder_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import '../utils/constants.dart';
 import '../utils/date_formatter.dart';
 import '../utils/id_generator.dart';
+import '../utils/validators.dart';
 import '../widgets/reminder_actions.dart';
 
 /// Complete, validated form screen for creating or editing a location reminder.
@@ -36,6 +38,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   ReminderTrigger _trigger = ReminderTrigger.arrive;
   ReminderPriority _priority = ReminderPriority.medium;
   ReminderCategory _category = ReminderCategory.errands;
+  double _radiusMeters = AppConstants.defaultRadiusMeters;
   String? _selectedPlaceId;
 
   bool _submitted = false;
@@ -48,6 +51,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
   @override
   void initState() {
     super.initState();
+    _radiusMeters = widget.provider.settings.defaultRadiusMeters;
     final existing = widget.existingReminder;
     if (existing != null) {
       _titleController.text = existing.title;
@@ -55,6 +59,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
       _trigger = existing.trigger;
       _priority = existing.priority;
       _category = existing.category;
+      _radiusMeters = existing.radiusMeters;
       _selectedPlaceId = existing.placeId;
       if (existing.scheduledAt != null) {
         final dt = existing.scheduledAt!;
@@ -124,8 +129,9 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
     final formValid = _formKey.currentState?.validate() ?? false;
     final hasDate = _selectedDate != null;
     final hasTime = _selectedTime != null;
+    final radiusError = Validators.radiusMeters(_radiusMeters);
 
-    if (!formValid || !hasDate || !hasTime) {
+    if (!formValid || !hasDate || !hasTime || radiusError != null) {
       return;
     }
 
@@ -170,6 +176,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
           title: _titleController.text.trim(),
           notes: _descriptionController.text.trim(),
           placeId: placeId,
+          radiusMeters: _radiusMeters,
           trigger: _trigger,
           priority: _priority,
           category: _category,
@@ -183,6 +190,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
           title: _titleController.text.trim(),
           notes: _descriptionController.text.trim(),
           placeId: placeId,
+          radiusMeters: _radiusMeters,
           trigger: _trigger,
           priority: _priority,
           category: _category,
@@ -243,9 +251,11 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
             autovalidateMode: _submitted
                 ? AutovalidateMode.onUserInteraction
                 : AutovalidateMode.disabled,
-            child: ListView(
+            child: SingleChildScrollView(
               padding: AppSpacing.screenPadding,
-              children: [
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                 // Task details card
                 _FormSectionCard(
                   title: 'Task Details',
@@ -377,6 +387,45 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
                               ),
                             ),
                       ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Geofence Radius',
+                          style: AppTextStyles.mutedCaption(context),
+                        ),
+                        Text(
+                          '${_radiusMeters.toInt()} m',
+                          style: AppTextStyles.badgeLabel(colorScheme.primary),
+                        ),
+                      ],
+                    ),
+                    Slider(
+                      value: _radiusMeters.clamp(
+                        AppConstants.minRadiusMeters,
+                        AppConstants.maxRadiusMeters,
+                      ),
+                      min: AppConstants.minRadiusMeters,
+                      max: AppConstants.maxRadiusMeters,
+                      divisions: 39,
+                      label: '${_radiusMeters.toInt()} m',
+                      onChanged: (value) {
+                        setState(() => _radiusMeters = value.roundToDouble());
+                      },
+                    ),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: AppConstants.radiusPresetsMeters.map((preset) {
+                        return ChoiceChip(
+                          label: Text('${preset.toInt()} m'),
+                          selected: _radiusMeters == preset,
+                          onSelected: (_) {
+                            setState(() => _radiusMeters = preset);
+                          },
+                        );
+                      }).toList(),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
@@ -523,6 +572,7 @@ class _AddEditReminderScreenState extends State<AddEditReminderScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

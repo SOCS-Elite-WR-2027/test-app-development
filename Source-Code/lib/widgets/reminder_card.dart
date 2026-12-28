@@ -201,7 +201,7 @@ class ReminderCard extends StatelessWidget {
                               _MetaChip(
                                 icon: Icons.place_outlined,
                                 label: placeName != null
-                                    ? '${reminder.trigger.label} · $placeName'
+                                    ? '${reminder.trigger.label} · $placeName (${reminder.radiusMeters.toInt()} m)'
                                     : reminder.category.label,
                                 color: triggerColor,
                                 isDark: isDark,

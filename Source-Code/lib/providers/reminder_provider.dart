@@ -5,6 +5,8 @@ import '../models/place.dart';
 import '../models/reminder.dart';
 import '../services/geofence_service.dart';
 import '../services/local_storage_service.dart';
+import '../services/location_permission_service.dart';
+import '../services/location_service.dart';
 import '../services/notification_service.dart';
 
 /// Central state manager for RemindMeThere (reminders, places, and settings).
@@ -13,20 +15,39 @@ class ReminderProvider extends ChangeNotifier {
     LocalStorageService? storage,
     GeofenceService? geofenceService,
     NotificationService? notificationService,
+    LocationPermissionService? permissionService,
+    LocationService? locationService,
   })  : _storage = storage ?? InMemoryStorageService(),
         _geofenceService = geofenceService ?? SimulatedGeofenceService(),
-        _notificationService = notificationService ?? LogNotificationService();
+        _notificationService = notificationService ?? LogNotificationService(),
+        _permissionService =
+            permissionService ?? SafeLocationPermissionService() {
+    _locationService = locationService ??
+        SafeLocationService(permissionService: _permissionService);
+  }
 
   final LocalStorageService _storage;
   final GeofenceService _geofenceService;
   final NotificationService _notificationService;
+  final LocationPermissionService _permissionService;
+  late final LocationService _locationService;
 
   List<Reminder> _reminders = [];
   List<Place> _places = [];
   AppSettings _settings = const AppSettings();
+  LocationPermissionStatus _locationPermissionStatus =
+      LocationPermissionStatus.unknown;
+  LocationResult? _currentLocation;
+  bool _isFetchingLocation = false;
+  String? _locationError;
   bool _isLoaded = false;
 
   bool get isLoaded => _isLoaded;
+  LocationPermissionStatus get locationPermissionStatus =>
+      _locationPermissionStatus;
+  LocationResult? get currentLocation => _currentLocation;
+  bool get isFetchingLocation => _isFetchingLocation;
+  String? get locationError => _locationError;
   List<Reminder> get reminders => List.unmodifiable(_reminders);
   List<Reminder> get activeReminders =>
       _reminders.where((r) => !r.isCompleted).toList();
@@ -39,10 +60,45 @@ class ReminderProvider extends ChangeNotifier {
     _reminders = List.of(await _storage.loadReminders());
     _places = List.of(await _storage.loadPlaces());
     _settings = await _storage.loadSettings();
+    _locationPermissionStatus = await _permissionService.checkStatus();
     await _notificationService.initialize();
     await _geofenceService.startMonitoring(_places);
     _isLoaded = true;
     notifyListeners();
+  }
+
+  Future<LocationPermissionStatus> requestLocationPermission() async {
+    _locationPermissionStatus = await _permissionService.requestPermission();
+    notifyListeners();
+    return _locationPermissionStatus;
+  }
+
+  Future<bool> openLocationSettings() async {
+    return _permissionService.openAppSettings();
+  }
+
+  void setLocationPermissionStatus(LocationPermissionStatus status) {
+    _locationPermissionStatus = status;
+    notifyListeners();
+  }
+
+  Future<void> fetchCurrentLocation() async {
+    _isFetchingLocation = true;
+    _locationError = null;
+    notifyListeners();
+
+    try {
+      _currentLocation = await _locationService.getCurrentLocation();
+      _locationPermissionStatus = await _permissionService.checkStatus();
+    } on LocationException catch (e) {
+      _locationError = e.message;
+      _locationPermissionStatus = await _permissionService.checkStatus();
+    } catch (_) {
+      _locationError = 'Unable to fetch current location. Please try again.';
+    } finally {
+      _isFetchingLocation = false;
+      notifyListeners();
+    }
   }
 
   Place? findPlaceById(String? id) {
@@ -117,6 +173,24 @@ class ReminderProvider extends ChangeNotifier {
     _settings = updated;
     await _storage.saveSettings(_settings);
     notifyListeners();
+  }
+
+  Future<List<Reminder>> simulateGeofenceTrigger({
+    required Place place,
+    required ReminderTrigger trigger,
+  }) async {
+    final matched = await _geofenceService.simulateEvent(
+      place: place,
+      trigger: trigger,
+      reminders: _reminders,
+    );
+    for (final reminder in matched) {
+      await _notificationService.showReminderAlert(
+        reminder,
+        placeName: place.name,
+      );
+    }
+    return matched;
   }
 
   Future<void> clearAllData() async {

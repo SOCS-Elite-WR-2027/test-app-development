@@ -7,10 +7,14 @@ import 'package:remind_me_there/providers/reminder_provider.dart';
 import 'package:remind_me_there/screens/add_edit_reminder_screen.dart';
 import 'package:remind_me_there/screens/home_screen.dart';
 import 'package:remind_me_there/screens/login_screen.dart';
+import 'package:remind_me_there/screens/map_screen.dart';
 import 'package:remind_me_there/screens/register_screen.dart';
 import 'package:remind_me_there/services/auth_service.dart';
+import 'package:remind_me_there/services/geofence_service.dart';
+import 'package:remind_me_there/services/location_permission_service.dart';
 import 'package:remind_me_there/theme/app_theme.dart';
 import 'package:remind_me_there/utils/reminder_filter.dart';
+import 'package:remind_me_there/widgets/location_permission_banner.dart';
 
 void main() {
   testWidgets(
@@ -29,7 +33,7 @@ void main() {
     await tester.tap(find.text('Continue as Guest'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Location Status'), findsOneWidget);
+    expect(find.text('Enable location access'), findsOneWidget);
     expect(find.text('Reminder Statistics'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Upcoming Reminders'),
@@ -45,7 +49,7 @@ void main() {
 
     await tester.tap(find.text('Map'));
     await tester.pumpAndSettle();
-    expect(find.text('Saved Places'), findsOneWidget);
+    expect(find.text('Current Location'), findsOneWidget);
 
     await tester.tap(find.text('Shared'));
     await tester.pumpAndSettle();
@@ -126,7 +130,7 @@ void main() {
     await tester.tap(find.text('Login'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
-    expect(find.text('Location Status'), findsOneWidget);
+    expect(find.text('Enable location access'), findsOneWidget);
     expect(find.text('Reminder Statistics'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Upcoming Reminders'),
@@ -184,7 +188,7 @@ void main() {
     await tester.tap(find.text('Create Account'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
-    expect(find.text('Location Status'), findsOneWidget);
+    expect(find.text('Enable location access'), findsOneWidget);
     expect(find.text('Reminder Statistics'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Upcoming Reminders'),
@@ -268,7 +272,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Scroll back up to check validation messages
-    await tester.drag(find.byType(ListView).first, const Offset(0, 800));
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, 1200),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Task title is required.'), findsOneWidget);
@@ -316,7 +323,7 @@ void main() {
     );
 
     expect(find.text('Pick up fresh coffee'), findsOneWidget);
-    expect(find.text('Arrive · Central Market'), findsOneWidget);
+    expect(find.text('Arrive · Central Market (200 m)'), findsOneWidget);
     expect(find.text('29/12/2026'), findsOneWidget);
     expect(find.text('09:30'), findsOneWidget);
     expect(find.text('High'), findsWidgets);
@@ -428,5 +435,147 @@ void main() {
       ).map((r) => r.id),
       ['r2'],
     );
+  });
+
+  testWidgets(
+      'LocationPermissionBanner explains rationale and handles denied/permanentlyDenied',
+      (WidgetTester tester) async {
+    final provider = ReminderProvider();
+    await provider.initialize();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: provider,
+            builder: (context, _) =>
+                LocationPermissionBanner(provider: provider),
+          ),
+        ),
+      ),
+    );
+
+    // Unknown -> tap Enable -> shows rationale dialog -> Allow -> granted
+    expect(find.text('Enable location access'), findsOneWidget);
+    await tester.tap(find.text('Enable'));
+    await tester.pumpAndSettle();
+    expect(find.text('Why RemindMeThere needs location'), findsOneWidget);
+    await tester.tap(find.text('Allow Location'));
+    await tester.pumpAndSettle();
+    expect(find.text('Location permission active'), findsOneWidget);
+
+    // Denied state
+    provider.setLocationPermissionStatus(LocationPermissionStatus.denied);
+    await tester.pumpAndSettle();
+    expect(find.text('Location permission denied'), findsOneWidget);
+
+    // Permanently denied state
+    provider.setLocationPermissionStatus(
+      LocationPermissionStatus.permanentlyDenied,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Location permanently denied'), findsOneWidget);
+    expect(find.text('Open Settings'), findsOneWidget);
+
+    provider.dispose();
+  });
+
+  testWidgets('MapScreen fetches and displays current address and coordinates',
+      (WidgetTester tester) async {
+    final provider = ReminderProvider();
+    await provider.initialize();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: provider,
+            builder: (context, _) => MapScreen(provider: provider),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Current Location'), findsOneWidget);
+    await tester.tap(find.text('Get Location'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('MG Road, Bengaluru, Karnataka 560001'),
+      findsOneWidget,
+    );
+    expect(find.text('Coordinates: 12.97160, 77.59460'), findsOneWidget);
+
+    // Tap on the interactive map to place a marker
+    await tester.scrollUntilVisible(
+      find.text('Tap anywhere on map to place a marker'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Tap anywhere on map to place a marker'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected'), findsOneWidget);
+    expect(find.textContaining('Save Marker'), findsOneWidget);
+
+    provider.dispose();
+  });
+
+  test('SimulatedGeofenceService triggers arrive/leave and uses balancedPower',
+      () async {
+    final geofence = SimulatedGeofenceService();
+    final office = Place(
+      id: 'office',
+      name: 'Office',
+      latitude: 12.9716,
+      longitude: 77.5946,
+      radiusMeters: 200,
+      createdAt: DateTime(2026, 12, 28),
+    );
+    final arriveReminder = Reminder(
+      id: 'r-arrive',
+      title: 'Clock in',
+      placeId: 'office',
+      trigger: ReminderTrigger.arrive,
+      createdAt: DateTime(2026, 12, 28),
+    );
+    final leaveReminder = Reminder(
+      id: 'r-leave',
+      title: 'Lock desk',
+      placeId: 'office',
+      trigger: ReminderTrigger.leave,
+      createdAt: DateTime(2026, 12, 28),
+    );
+
+    await geofence.startMonitoring([office]);
+    expect(geofence.monitoringMode, GeofenceMonitoringMode.balancedPower);
+    expect(geofence.monitoringMode.distanceFilterMeters, 100);
+
+    // Move inside office -> arrive triggers
+    final onArrive = await geofence.evaluatePosition(
+      latitude: 12.9716,
+      longitude: 77.5946,
+      places: [office],
+      reminders: [arriveReminder, leaveReminder],
+    );
+    expect(onArrive.map((r) => r.id), ['r-arrive']);
+
+    // Move far away -> leave triggers
+    final onLeave = await geofence.evaluatePosition(
+      latitude: 13.0500,
+      longitude: 77.6500,
+      places: [office],
+      reminders: [arriveReminder, leaveReminder],
+    );
+    expect(onLeave.map((r) => r.id), ['r-leave']);
+
+    // Duplicate trigger within cooldown is prevented
+    final duplicate = await geofence.simulateEvent(
+      place: office,
+      trigger: ReminderTrigger.arrive,
+      reminders: [arriveReminder],
+    );
+    expect(duplicate, isEmpty);
   });
 }

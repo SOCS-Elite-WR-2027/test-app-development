@@ -7,6 +7,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/date_formatter.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/location_permission_banner.dart';
 import '../widgets/reminder_actions.dart';
 import '../widgets/reminder_card.dart';
 import 'add_edit_reminder_screen.dart';
@@ -166,63 +167,8 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xl),
 
-                // Location status card
-                Container(
-                  padding: AppSpacing.cardPadding,
-                  decoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: AppRadius.card,
-                    border: Border.all(color: colorScheme.outlineVariant),
-                    boxShadow: AppShadows.card(brightness),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: (alertsEnabled
-                                  ? AppColors.success
-                                  : AppColors.warning)
-                              .withValues(alpha: brightness == Brightness.dark ? 0.22 : 0.12),
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        child: Icon(
-                          alertsEnabled
-                              ? Icons.gps_fixed_rounded
-                              : Icons.gps_off_rounded,
-                          color: alertsEnabled
-                              ? AppColors.success
-                              : AppColors.warning,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Location Status',
-                              style: AppTextStyles.cardTitle(context),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              alertsEnabled
-                                  ? 'Monitoring ${places.length} place${places.length == 1 ? '' : 's'} · ${provider.settings.defaultRadiusMeters.toInt()} m default radius'
-                                  : 'Location alerts are turned off in Profile',
-                              style: AppTextStyles.mutedCaption(context),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (onNavigateToTab != null)
-                        TextButton(
-                          onPressed: () => onNavigateToTab!(2),
-                          child: const Text('Map'),
-                        ),
-                    ],
-                  ),
-                ),
+                // Location permission & status card
+                LocationPermissionBanner(provider: provider),
                 const SizedBox(height: AppSpacing.xxl),
 
                 // Reminder statistics grid

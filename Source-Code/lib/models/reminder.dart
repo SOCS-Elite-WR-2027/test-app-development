@@ -1,3 +1,5 @@
+import '../utils/constants.dart';
+
 /// Whether a reminder triggers when arriving at or leaving a place.
 enum ReminderTrigger {
   arrive,
@@ -55,6 +57,7 @@ class Reminder {
     required this.title,
     this.notes = '',
     this.placeId,
+    this.radiusMeters = AppConstants.defaultRadiusMeters,
     this.trigger = ReminderTrigger.arrive,
     this.category = ReminderCategory.errands,
     this.priority = ReminderPriority.medium,
@@ -68,6 +71,7 @@ class Reminder {
   final String title;
   final String notes;
   final String? placeId;
+  final double radiusMeters;
   final ReminderTrigger trigger;
   final ReminderCategory category;
   final ReminderPriority priority;
@@ -81,6 +85,7 @@ class Reminder {
     String? title,
     String? notes,
     String? placeId,
+    double? radiusMeters,
     ReminderTrigger? trigger,
     ReminderCategory? category,
     ReminderPriority? priority,
@@ -96,6 +101,7 @@ class Reminder {
       title: title ?? this.title,
       notes: notes ?? this.notes,
       placeId: placeId ?? this.placeId,
+      radiusMeters: radiusMeters ?? this.radiusMeters,
       trigger: trigger ?? this.trigger,
       category: category ?? this.category,
       priority: priority ?? this.priority,
@@ -112,6 +118,7 @@ class Reminder {
       'title': title,
       'notes': notes,
       'placeId': placeId,
+      'radiusMeters': radiusMeters,
       'trigger': trigger.name,
       'category': category.name,
       'priority': priority.name,
@@ -128,6 +135,8 @@ class Reminder {
       title: json['title'] as String,
       notes: (json['notes'] as String?) ?? '',
       placeId: json['placeId'] as String?,
+      radiusMeters: (json['radiusMeters'] as num?)?.toDouble() ??
+          AppConstants.defaultRadiusMeters,
       trigger: ReminderTrigger.values.byName(
         (json['trigger'] as String?) ?? ReminderTrigger.arrive.name,
       ),
